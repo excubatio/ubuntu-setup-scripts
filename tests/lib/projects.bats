@@ -16,7 +16,7 @@ teardown() {
 }
 
 # seed_system_scripts <dir> = create a local git repo that stands in for
-# garretpatten/system-scripts. The fake clone-all.sh records the environment
+# excubatio/system-scripts. The fake clone-all.sh records the environment
 # run_clone_all handed it, so tests can assert the delegation contract.
 seed_system_scripts() {
     local dir="$1"
@@ -50,7 +50,7 @@ EOF
     run run_clone_all
     assert_success
     assert_equal "$(<"$MARKER")" "projects_dir=$HOME/Projects
-username=garretpatten"
+username=excubatio"
 }
 
 @test "run_clone_all honors an existing GITHUB_USERNAME" {

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Provisioning helpers for garretpatten's project repositories.
+# Provisioning helpers for excubatio's project repositories.
 
 # ensure_system_scripts_clone = clone (once) the system-scripts checkout that
 # provides git-scripts/clone-all.sh. Overrides are for tests: point
@@ -8,7 +8,7 @@
 # pre-seeded checkout to skip cloning entirely.
 ensure_system_scripts_clone() {
     local target="${SYSTEM_SCRIPTS_HOME:-$HOME/Projects/system-scripts}"
-    local repo="${SYSTEM_SCRIPTS_REPO:-https://github.com/garretpatten/system-scripts.git}"
+    local repo="${SYSTEM_SCRIPTS_REPO:-https://github.com/excubatio/system-scripts.git}"
 
     [[ -d "$target" ]] && return 0
     mkdir -p "$(dirname "$target")"
@@ -34,7 +34,7 @@ run_clone_all() {
 
     # clone-all.sh prompts for a username when none is set; pin it so
     # provisioning never blocks on an interactive prompt.
-    GITHUB_USERNAME="${GITHUB_USERNAME:-garretpatten}"
+    GITHUB_USERNAME="${GITHUB_USERNAME:-excubatio}"
     PROJECTS_DIR="${PROJECTS_DIR:-$HOME/Projects}"
     export GITHUB_USERNAME PROJECTS_DIR
     bash "$clone_all"

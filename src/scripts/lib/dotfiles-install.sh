@@ -22,7 +22,7 @@ expand_home_path() {
 # tests: DOTFILES_REPO swaps the source, DOTFILES_HOME the destination.
 dotfiles_root() {
     local clone="${DOTFILES_HOME:-$HOME/Projects/dotfiles}"
-    local repo="${DOTFILES_REPO:-https://github.com/garretpatten/dotfiles.git}"
+    local repo="${DOTFILES_REPO:-https://github.com/excubatio/dotfiles.git}"
 
     if [[ ! -d "$clone" ]]; then
         mkdir -p "$(dirname "$clone")"

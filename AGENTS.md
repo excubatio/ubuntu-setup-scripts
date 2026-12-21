@@ -21,13 +21,13 @@ plugin restore — skipping with a notification on any local divergence —
 the sync is owned here, so machines never re-provision to converge. Project
 repositories are cloned into `~/Projects`
 by `dev/projects.sh`, which delegates to the existing `git-scripts/clone-all.sh` from
-`garretpatten/system-scripts` (bootstrapped on demand) rather than maintaining its own
+`excubatio/system-scripts` (bootstrapped on demand) rather than maintaining its own
 repository list.
 
 ## Repository standards
 
-[garretpatten/github-standards](https://github.com/garretpatten/github-standards) is the
-**canonical source of truth** for how every `garretpatten` repository must be structured
+[excubatio/github-standards](https://github.com/excubatio/github-standards) is the
+**canonical source of truth** for how every `excubatio` repository must be structured
 and maintained: license, security policy, contributing, community files, README
 branding, CODEOWNERS, branch protection, pull requests, signed commits, Dependabot,
 dependency hygiene, secret hygiene, workflow permissions, action pinning, repository
@@ -35,9 +35,9 @@ metadata, CI and quality, and exceptions.
 
 - **Before starting any task**, read the current standards from the source of truth
   rather than from memory or a cached copy — they change over time. The standards index
-  is at <https://github.com/garretpatten/github-standards#standards-files>; fetch raw
+  is at <https://github.com/excubatio/github-standards#standards-files>; fetch raw
   files from
-  `https://raw.githubusercontent.com/garretpatten/github-standards/master/<standard>.md`
+  `https://raw.githubusercontent.com/excubatio/github-standards/master/<standard>.md`
   (via web fetch, `curl`, or `gh api`) and read every standard relevant to the task.
 - **While working**, apply the standards to every change: workflows, dependency files,
   community files, repository metadata, and commit practices must conform to the
@@ -47,7 +47,7 @@ metadata, CI and quality, and exceptions.
   summary. If an update would be large or ambiguous, propose it instead of applying it
   silently.
 - **Before finishing**, confirm the work satisfies the
-  [verification](https://github.com/garretpatten/github-standards/blob/master/verification.md)
+  [verification](https://github.com/excubatio/github-standards/blob/master/verification.md)
   standard and that local checks pass.
 - For a full compliance review, use the `github-audit` skill, which audits a repository
   against these standards and reports numbered findings.
@@ -64,7 +64,7 @@ chmod +x scripts/check-shellcheck.sh
 ```
 
 That runs `shellcheck -x` on **changed** `*.sh` / `*.bash` / `*.zsh` files vs `origin/master`
-(matching [quality-checks](https://github.com/garretpatten/quality-checks)). Uses
+(matching [quality-checks](https://github.com/excubatio/quality-checks)). Uses
 `.shellcheckrc` (`external-sources=true`, `source-path=SCRIPTDIR`).
 
 To lint all setup scripts locally:
@@ -151,7 +151,7 @@ install-dir logic) and the container jobs.
 | `src/scripts/lib/zsh-login.sh`                              | `.zshrc` pass-cli guard for provisioning                                                                                                                               |
 | `src/scripts/lib/dotfiles-install.sh`                       | `dotfiles_root`, clone ensure, tier linkers + hybrids                                                                                                                  |
 | `src/scripts/lib/dotfiles-sync.sh`                          | Dotfiles convergence job: ff-only pull, pinned submodules, relink, Lazy restore                                                                                        |
-| `src/scripts/lib/projects.sh`                               | `run_clone_all` — clone garretpatten repos via system-scripts                                                                                                          |
+| `src/scripts/lib/projects.sh`                               | `run_clone_all` — clone excubatio repos via system-scripts                                                                                                             |
 | `src/scripts/lib/files-sync.sh`                             | Weekly Files Sync job: copy-only Proton Drive folders → T7 Shield SSD, skipping .git/node_modules/.metadata folders                                                    |
 | `src/scripts/install/all.sh`                                | Full install orchestrator (`--cli`/`--server` for those tiers)                                                                                                         |
 | `src/scripts/install/cli.sh`                                | Wrapper that runs `install/all.sh --cli`                                                                                                                               |
@@ -162,7 +162,7 @@ install-dir logic) and the container jobs.
 | `src/scripts/install/packages/third-party-desktop.packages` | Brave/Bruno/Signal packages for full install                                                                                                                           |
 | `src/scripts/install/apps/pass-cli.sh`                      | Proton Pass CLI binary install                                                                                                                                         |
 | `src/scripts/install/apps/proton-drive-cli.sh`              | Official Proton Drive CLI binary install                                                                                                                               |
-| `src/scripts/install/dev/projects.sh`                       | Clone all garretpatten repos into `~/Projects`                                                                                                                         |
+| `src/scripts/install/dev/projects.sh`                       | Clone all excubatio repos into `~/Projects`                                                                                                                            |
 | `src/scripts/lib/apt-packages.sh`                           | `install_apt_packages_from_file` helper                                                                                                                                |
 | `src/scripts/install/`                                      | `packages/`, `apps/`, `dev/`, `shell/`, `post-install/`                                                                                                                |
 | `src/scripts/config/<category>/`                            | Dotfiles/GNOME/system config + `all.sh`                                                                                                                                |

@@ -1,7 +1,7 @@
 # Ubuntu setup scripts
 
-[![License: MIT](https://img.shields.io/github/license/garretpatten/ubuntu-setup-scripts?style=flat-square)](./LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/garretpatten/ubuntu-setup-scripts/test-runner.yaml?branch=master&label=Ubuntu%20CI&logo=github&style=flat-square)](https://github.com/garretpatten/ubuntu-setup-scripts/actions/workflows/test-runner.yaml)
+[![License: MIT](https://img.shields.io/github/license/excubatio/ubuntu-setup-scripts?style=flat-square)](./LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/excubatio/ubuntu-setup-scripts/test-runner.yaml?branch=master&label=Ubuntu%20CI&logo=github&style=flat-square)](https://github.com/excubatio/ubuntu-setup-scripts/actions/workflows/test-runner.yaml)
 [![Platform: Ubuntu](https://img.shields.io/badge/platform-Ubuntu-E95420?style=flat-square&logo=ubuntu&logoColor=white)](https://ubuntu.com)
 
 Provisioning for a personal Ubuntu desktop or server: install scripts under
@@ -125,13 +125,13 @@ Node.js (NodeSource 24.x), nvm, Docker CE + Compose, rustup, Solargraph gem, Sem
 (pipx; PEP 668 blocks `pip3 install --user` on 24.04+), Vue CLI, Cursor Agent CLI,
 opencode CLI (`~/.opencode/bin`, PATH wired by the dotfiles `.zshrc`), and
 project cloning (`dev/projects.sh`): every non-archived
-[garretpatten](https://github.com/garretpatten) repository — `dotfiles`,
+[excubatio](https://github.com/excubatio) repository — `dotfiles`,
 `wallpapers`, the other setup-script repos, … — is cloned into `~/Projects`
-by delegating to [`git-scripts/clone-all.sh`](https://github.com/garretpatten/system-scripts)
+by delegating to [`git-scripts/clone-all.sh`](https://github.com/excubatio/system-scripts)
 (bootstrapped on demand), skipping what already exists. `GITHUB_TOKEN` (when
 exported) unlocks private repositories.
 
-The opencode config in [dotfiles](https://github.com/garretpatten/dotfiles) uses
+The opencode config in [dotfiles](https://github.com/excubatio/dotfiles) uses
 Google's official remote Google Workspace MCP servers (Calendar, People, Tasks); their
 per-machine OAuth client credentials and `opencode mcp auth` sign-in are set up
 manually, so no local server checkout is provisioned.
@@ -146,7 +146,7 @@ manually, so no local server checkout is provisioned.
 The `server` tier targets an always-on Ubuntu Server box: the CLI install
 tier plus `server.packages` (`needrestart`), the full config suite (GNOME
 parts skip cleanly headless), and the home-server extras in
-`config/server/` ([issue #113](https://github.com/garretpatten/ubuntu-setup-scripts/issues/113)).
+`config/server/` ([issue #113](https://github.com/excubatio/ubuntu-setup-scripts/issues/113)).
 
 ```bash
 npm run install:server  # or: bash src/scripts/run-install.sh server
@@ -222,7 +222,7 @@ and Week Ahead Preview) are part of this rhythm too: the service
 runs under a systemd user unit provisioned by
 `config/server/opencode-service.sh`, and the automations are defined in
 the dotfiles repo — schedules and behavior are documented in
-[dotfiles `config/opencode/README.md`](https://github.com/garretpatten/dotfiles/tree/master/config/opencode).
+[dotfiles `config/opencode/README.md`](https://github.com/excubatio/dotfiles/tree/master/config/opencode).
 
 Daily rhythm: `server-update` upgrades the whole system at 00:30 (the
 projects sync pulls every `~/Projects` repo at 00:00, so the two jobs
@@ -336,7 +336,7 @@ review, Cyber Security Morning Brief, Weekly Market Wrap, Morning Brief,
 GitHub Standards Audit, Automation Health, and Week Ahead Preview) run from
 the OpenCode background service on Eastern time (America/New_York);
 their schedules, runner scripts, and completion guards are documented in
-[dotfiles `config/opencode/README.md`](https://github.com/garretpatten/dotfiles/tree/master/config/opencode).
+[dotfiles `config/opencode/README.md`](https://github.com/excubatio/dotfiles/tree/master/config/opencode).
 Two server-extras scripts keep that chain reprovisionable:
 
 - `config/server/opencode-service.sh` provisions an `opencode.service`

@@ -9,6 +9,10 @@ link home/.zshenv ~/.zshenv
 link home/.vimrc ~/.vimrc
 link home/.npmrc ~/.npmrc
 link home/.cargo/config.toml ~/.cargo/config.toml
+# Shared git config links into the clone; machine-local values (signing key,
+# credential helpers, hooks path) live in ~/.gitconfig.local, which the
+# tracked config includes last.
+link config/git/gitconfig ~/.gitconfig
 
 # .bashrc keeps the distro default on machines that already have one; the
 # bundle cooldown line is machine-local, so ~/.bundle/config never links.
@@ -19,6 +23,6 @@ file home/.bundle/config ~/.bundle/config
 file vs-code/settings.json ~/.config/Code/User/settings.json
 
 # Wallpaper is not vendored in the dotfiles repository: download it from
-# garretpatten/wallpapers, pinned to a commit, and verify its sha256.
+# excubatio/wallpapers, pinned to a commit, and verify its sha256.
 # Format: url <url> <sha256> <dest>
-url https://raw.githubusercontent.com/garretpatten/wallpapers/bca1a091a57a1abd2ed1c9fc01ea9294bc603c21/images/trees-and-greenery-forest.png 588834e4bbd7dc3727ad81b4e2309c963ff375d62cbde7c7eceb70bce5698bf2 ~/.local/share/backgrounds/2026-06-05-20-22-40-trees-and-greenery-forest.png
+url https://raw.githubusercontent.com/excubatio/wallpapers/bca1a091a57a1abd2ed1c9fc01ea9294bc603c21/images/trees-and-greenery-forest.png 588834e4bbd7dc3727ad81b4e2309c963ff375d62cbde7c7eceb70bce5698bf2 ~/.local/share/backgrounds/2026-06-05-20-22-40-trees-and-greenery-forest.png

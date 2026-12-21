@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Daily pull-to-update convergence for the standalone dotfiles clone
-# (issue #108; end state pinned in garretpatten/dotfiles#54). Now invoked
+# (issue #108; end state pinned in excubatio/dotfiles#54). Now invoked
 # by lib/projects-sync.sh (issue #124) after the all-repo pull; the
 # strict ff-only pull is a cheap no-op there but keeps the never-merge
 # guard on the dotfiles clone. Requires

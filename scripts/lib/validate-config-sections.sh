@@ -159,39 +159,51 @@ validate_config_projects_sync() {
 
 validate_config_git() {
     section 'Git'
+    # The shared config is a symlink into the dotfiles clone (manifest
+    # `link config/git/gitconfig ~/.gitconfig`); per-machine values live in
+    # ~/.gitconfig.local, which the tracked config includes last
+    # (config/dev/gitconfig.sh writes there with `git config -f`).
+    check_clone_path gitconfig "$HOME/.gitconfig"
+    local local_config
+    local_config="$HOME/.gitconfig.local"
+    if [[ -f "$local_config" ]]; then
+        pass git-local-config "$local_config"
+    else
+        fail git-local-config "missing file: $local_config"
+    fi
     credential_helper="/usr/share/doc/git/contrib/credential/libsecret/git-credential-libsecret"
     check_path git-credential-libsecret "$credential_helper"
-    if git config --global --get credential.helper 2>/dev/null | grep -Fq "$credential_helper"; then
+    if git config -f "$local_config" --get credential.helper 2>/dev/null | grep -Fq "$credential_helper"; then
         pass git-credential-helper 'ready for next commit (name and PAT at push)'
     else
-        fail git-credential-helper "git config --global credential.helper $credential_helper"
+        fail git-credential-helper "git config -f $local_config credential.helper $credential_helper"
     fi
-    if git config --global --get core.hooksPath >/dev/null 2>&1; then
-        pass git-hooks-path "$(git config --global --get core.hooksPath)"
+    if git config -f "$local_config" --get core.hooksPath >/dev/null 2>&1; then
+        pass git-hooks-path "$(git config -f "$local_config" --get core.hooksPath)"
     else
-        fail git-hooks-path 'git config --global core.hooksPath'
+        fail git-hooks-path "git config -f $local_config core.hooksPath"
     fi
     # Signing config (config/dev/gitconfig.sh): a fresh machine gets a
     # placeholder signing key and unsigned commits until the per-machine
     # GPG key is created. The failure mode to catch is commit.gpgsign
     # enabled without a working key — every commit would fail.
-    if [[ -n "$(git config --global --get user.signingkey 2>/dev/null)" ]]; then
+    if [[ -n "$(git config -f "$local_config" --get user.signingkey 2>/dev/null)" ]]; then
         pass git-signingkey 'user.signingkey set'
     else
-        fail git-signingkey 'git config --global user.signingkey'
+        fail git-signingkey "git config -f $local_config user.signingkey"
     fi
-    if [[ "$(git config --global --get commit.gpgsign 2>/dev/null)" != 'true' ]]; then
+    if [[ "$(git config -f "$local_config" --get commit.gpgsign 2>/dev/null)" != 'true' ]]; then
         pass git-commit-signing 'signing off until a working key is configured'
     elif echo test |
-        gpg --batch --yes --clearsign -u "$(git config --global user.signingkey)" >/dev/null 2>&1; then
+        gpg --batch --yes --clearsign -u "$(git config -f "$local_config" --get user.signingkey)" >/dev/null 2>&1; then
         pass git-commit-signing 'commit.gpgsign true (signing key works)'
     else
         fail git-commit-signing 'commit.gpgsign true but the signing key cannot sign'
     fi
-    # The gh CLI per-URL override must be gone: the global libsecret helper
+    # The gh CLI per-URL override must be gone: the libsecret helper
     # serves github.com/gist.github.com, so one keyring credential covers
     # every repo (config/dev/gitconfig.sh).
-    if git config --global --get-all credential.https://github.com.helper 2>/dev/null |
+    if git config -f "$local_config" --get-all credential.https://github.com.helper 2>/dev/null |
         grep -qxF '!/usr/bin/gh auth git-credential'; then
         fail git-gh-helper 'gh auth git-credential override still set for https://github.com'
     else

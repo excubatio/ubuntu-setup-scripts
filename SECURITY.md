@@ -23,11 +23,11 @@ In scope:
 
 - Scripts under `src/scripts/` (install, config, orchestrators, and shared `lib/`)
 - CI workflows and validation under `.github/` and `scripts/`
-- Dotfiles integration — configuration is consumed read-only from the standalone `~/Projects/dotfiles` clone (report dotfile content issues in [garretpatten/dotfiles](https://github.com/garretpatten/dotfiles))
+- Dotfiles integration — configuration is consumed read-only from the standalone `~/Projects/dotfiles` clone (report dotfile content issues in [excubatio/dotfiles](https://github.com/excubatio/dotfiles))
 
 Out of scope:
 
 - Vulnerabilities in third-party packages installed by these scripts (report those to the upstream vendor)
 - General hardening of a fully provisioned system beyond what this repo configures
 
-Do not commit secrets, credentials, or sensitive personal data. Pull requests run automated security checks (Semgrep, Trufflehog) via the [security-checks](https://github.com/garretpatten/security-checks) workflow.
+Do not commit secrets, credentials, or sensitive personal data. Pull requests run automated security checks (Semgrep, Trufflehog) via the [security-checks](https://github.com/excubatio/security-checks) workflow.
