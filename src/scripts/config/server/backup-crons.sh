@@ -7,8 +7,18 @@
 # into ~/Projects by dev/projects.sh before config/server runs. The crontab
 # sets USER because Debian cron only guarantees LOGNAME/HOME/SHELL, and
 # backup-manager probes /media/$USER/<label> to find the mounted drive.
+# The mount pre-step is a thin launcher sourcing src/scripts/lib/
+# backup-mount.sh, so fixes flow with the repo (issue #138).
 
 command -v crontab >/dev/null 2>&1 || exit 0
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../lib/env.sh
+source "$DIR/../../lib/env.sh"
+
+# Overrides are for tests: SETUP_REPO_ROOT bakes a sandbox path into the
+# launcher, the way projects-sync.sh does.
+SETUP_REPO_ROOT="${SETUP_REPO_ROOT:-$PROJECT_ROOT}"
 
 BACKUP_CRON_UTC="${BACKUP_CRON_UTC:-0 18 * * 0}"
 BACKUP_MOUNT_CRON_UTC="${BACKUP_MOUNT_CRON_UTC:-45 17 * * 0}"
@@ -17,42 +27,39 @@ if [[ -f "$HOME/.server-extras" ]]; then
     . "$HOME/.server-extras"
 fi
 
-# Idempotent mount-check script for the cron pre-step: no-ops when the
-# drive is already mounted, fails loudly (with a log entry) when the
-# labeled device is not attached.
+# The cron pre-step is a thin launcher: it only locates the provisioning
+# repo and runs the mount job; the logic lives in src/scripts/lib/ so
+# fixes flow with the repo instead of freezing at provisioning time
+# (issue #138). Write-if-missing so admin edits to the launcher survive
+# re-provisioning — except for the frozen copy this repository itself
+# wrote before the launcher pattern (it lacks the sourcing marker), which
+# is migrated once to the launcher.
 ensure_script="$HOME/.local/bin/ensure-t7-shield-mounted.sh"
-if [[ ! -f "$ensure_script" ]]; then
+if [[ ! -f "$ensure_script" ]] || ! grep -qF 'backup_mount_ensure' "$ensure_script"; then
     mkdir -p "$HOME/.local/bin"
-    cat >"$ensure_script" <<'EOF'
-#!/usr/bin/env bash
-# Ensure the T7 Shield backup drive is mounted. Idempotent: exits 0 without
-# action when already mounted. Runs headlessly via the passwordless sudo
-# mount/umount rule installed by ubuntu-setup-scripts (config/server/
-# backup-crons.sh); scheduled by cron 15 minutes before the weekly backup.
+    tmp="$(mktemp "${TEMP_DIR:-/tmp}/backup-mount-launcher.XXXXXX")"
+    # shellcheck disable=SC2016  # the runtime launcher keeps its own quoting
+    cat >"$tmp" <<'EOF'
+#!/bin/bash
+# Managed by ubuntu-setup-scripts (config/server/backup-crons.sh, issue
+# #138). Cron pre-step: ensure the T7 Shield backup drive is mounted. The
+# logic lives in the provisioning repo (src/scripts/lib/backup-mount.sh)
+# so fixes flow with the repo instead of freezing at provisioning time.
 set -euo pipefail
 
-MOUNTPOINT="/media/$(id -un)/T7 Shield"
-LABEL="T7 Shield"
-LOG="$HOME/.local/state/backup-mount.log"
-mkdir -p "$(dirname "$LOG")"
-
-log() { printf '[%s] %s\n' "$(date '+%F %T %z')" "$*" >>"$LOG"; }
-
-if findmnt -rn -o TARGET "$MOUNTPOINT" >/dev/null 2>&1; then
-    log "$MOUNTPOINT already mounted; nothing to do"
-    exit 0
+SETUP_ROOT="__SETUP_REPO_ROOT__"
+if [ ! -f "$SETUP_ROOT/src/scripts/lib/backup-mount.sh" ]; then
+    SETUP_ROOT="$HOME/Projects/ubuntu-setup-scripts"
 fi
 
-if [ ! -e "/dev/disk/by-label/${LABEL// /\\x20}" ]; then
-    log "Device with label \"$LABEL\" not attached; cannot mount"
-    exit 1
-fi
+# shellcheck source=/dev/null
+. "$SETUP_ROOT/src/scripts/lib/backup-mount.sh"
 
-sudo -n mkdir -p "$MOUNTPOINT"
-sudo -n mount -t exfat -o "uid=$(id -u),gid=$(id -g)" "LABEL=$LABEL" "$MOUNTPOINT"
-log "Mounted $LABEL at $MOUNTPOINT"
+backup_mount_ensure
 EOF
-    chmod +x "$ensure_script"
+    sed -i "s|__SETUP_REPO_ROOT__|$SETUP_REPO_ROOT|g" "$tmp"
+    install -m 755 "$tmp" "$ensure_script"
+    rm -f "$tmp"
 fi
 
 # Passwordless mkdir/mount/umount so the cron-driven mount step works

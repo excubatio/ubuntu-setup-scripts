@@ -179,7 +179,7 @@ Eastern time.
 | `SERVER_REBOOT_TIME`          | `04:30`                       | daily reboot-window timer (baked in at provisioning)              |
 | `SERVER_PROTECTED_UNITS`      | _(empty)_                     | units that defer a reboot while active (checked live)             |
 | `SERVER_BUSY_LOCKS`           | _(empty)_                     | flock paths that defer a reboot while held (checked live)         |
-| `SERVER_WATCHTOWER_SCHEDULE`  | `0 15 3 * * 0`                | weekly Watchtower run, Sun 03:15                                  |
+| `SERVER_WATCHTOWER_CALENDAR`  | `Sun 03:15`                   | weekly Watchtower timer (baked in at provisioning)                |
 | `SERVER_MAINTENANCE_CALENDAR` | `Sun 05:00`                   | weekly apt/docker maintenance                                     |
 | `BACKUP_CRON_UTC`             | `0 18 * * 0`                  | weekly backup-manager run, Sun 18:00 UTC                          |
 | `BACKUP_MOUNT_CRON_UTC`       | `45 17 * * 0`                 | pre-backup T7 Shield mount check, Sun 17:45 UTC (15 min earlier)  |
@@ -249,11 +249,15 @@ Both entries are UTC: 17:45 and 18:00 UTC on Sunday are 12:45 and
 | `45 17 * * 0`  | `~/.local/bin/ensure-t7-shield-mounted.sh`                     | mount the exfat drive labeled `T7 Shield` at `/media/$USER/T7 Shield` |
 | `0 18 * * 0`   | `cd ~/Projects/backup-manager && ./run-all.sh --upload-proton` | all enabled services, then upload export archives to Proton Drive     |
 
-The mount helper is idempotent: it no-ops when the drive is already
-mounted, fails loudly (logged to `~/.local/state/backup-mount.log`) when
-the labeled device is not attached, and mounts by filesystem label rather
-than by device path so device letters can shift between boots. Mounting
-headlessly relies on a scoped sudoers rule the script also installs
+The mount pre-step is a thin launcher (`~/.local/bin/ensure-t7-shield-
+mounted.sh`) sourcing the repo's `src/scripts/lib/backup-mount.sh`, so
+fixes to the mount flow reach already-provisioned servers on their next
+cron run instead of freezing at provisioning time. The mount logic is
+idempotent: it no-ops when the drive is already mounted, fails loudly
+(logged to `~/.local/state/backup-mount.log`) when the labeled device is
+not attached, and mounts by filesystem label rather than by device path
+so device letters can shift between boots. Mounting headlessly relies on
+a scoped sudoers rule the script also installs
 (`/etc/sudoers.d/opencode-backup-mount`: passwordless `mkdir`, `mount`,
 and `umount` only). The rule is validated with `visudo` before install,
 an existing rule is never rewritten, and the step is best-effort so a
@@ -373,10 +377,25 @@ creates missing entries, replaces same-named entries whose schedule or
 command drifted, and leaves everything else alone; it needs the service
 up).
 
-Watchtower never recreates an existing container: change
-`SERVER_WATCHTOWER_SCHEDULE`, `docker rm watchtower`, then re-provision.
-Opt individual containers out with the
+Watchtower runs as a systemd **user** timer
+(`~/.config/systemd/user/watchtower.{service,timer}`, default Sunday
+03:15 UTC) firing `~/.local/bin/watchtower-run`, a thin launcher that
+sources the repo's `src/scripts/lib/watchtower.sh` and runs one
+`containrrr/watchtower --run-once` pass per fire — repo fixes to how the
+update runs apply without re-provisioning, and the image is re-pulled
+every run so it keeps following moving tags. The persistent container
+earlier versions installed is retired (`docker rm -f watchtower`) on the
+next provisioning run. Opt individual containers out with the
 `com.centurylinklabs.watchtower.enable=false` label.
+
+Server jobs follow one of two launcher patterns (issue #138), so repo
+fixes reach already-provisioned servers: **user-run jobs** (`files-sync`,
+`projects-sync`, `watchtower-run`, the backup mount check) source the
+live repo on every run; **root-run jobs** (the reboot window, weekly
+maintenance) execute a root-owned launcher over a root-owned snapshot of
+the job logic in `/usr/local/lib/ubuntu-setup-scripts/` — a user-writable
+file is never run as root, and the snapshot is refreshed on every
+provisioning run.
 
 ## Explicitly not installed
 
