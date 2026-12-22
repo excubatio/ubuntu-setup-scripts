@@ -61,6 +61,7 @@ STUB
     assert_success
     # The launcher is thin: it sources the root-owned snapshot (never a
     # user-writable repo path) and runs the job from it.
+    # shellcheck disable=SC2016  # literal launcher content, not expansion
     run grep -F 'LIB_DIR="${SERVER_JOBS_LIB_DIR:-/usr/local/lib/ubuntu-setup-scripts}"' "$GUARD"
     assert_success
     # The launcher re-reads the provisioning user's extras file.
