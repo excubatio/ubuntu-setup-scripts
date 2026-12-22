@@ -155,6 +155,7 @@ STUB
     assert_success
     # A launcher written before SERVER_WATCHTOWER_IMAGE was a runtime knob
     # lacks the extras-source marker: it is migrated once.
+    # shellcheck disable=SC2016  # literal marker content, not expansion
     grep -vF '"$HOME/.server-extras"' "$LAUNCHER" >"$LAUNCHER.stale"
     mv "$LAUNCHER.stale" "$LAUNCHER"
 
@@ -162,6 +163,7 @@ STUB
         run env PATH="$SANDBOX/bin:$TESTS_DIR/stubs:/usr/bin:/bin" \
         bash "$WATCH_SCRIPT"
     assert_success
+    # shellcheck disable=SC2016  # literal marker content, not expansion
     run grep -F '"$HOME/.server-extras"' "$LAUNCHER"
     assert_success
     assert_file_contains "$LAUNCHER" "watchtower_run_once"
