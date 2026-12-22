@@ -84,8 +84,12 @@ fi
 
 # The launcher only locates the provisioning repo and runs one update
 # pass; the logic lives in src/scripts/lib/ so fixes flow with the repo
-# instead of freezing at provisioning time.
-if [[ ! -x "$launcher" ]]; then
+# instead of freezing at provisioning time. Write-if-missing so admin
+# edits survive re-provisioning — except for a stale owned copy that
+# lacks the extras-source marker (added when SERVER_WATCHTOWER_IMAGE
+# became a runtime knob), which is migrated once.
+# shellcheck disable=SC2016  # literal marker content, not expansion
+if [[ ! -x "$launcher" ]] || ! grep -qF '"$HOME/.server-extras"' "$launcher"; then
     tmp="$(mktemp "${TEMP_DIR:-/tmp}/watchtower-launcher.XXXXXX")"
     # shellcheck disable=SC2016  # the runtime launcher keeps its own quoting
     cat >"$tmp" <<'EOF'
@@ -93,6 +97,13 @@ if [[ ! -x "$launcher" ]]; then
 # Managed by ubuntu-setup-scripts (config/server/watchtower.sh, issue
 # #138). One Watchtower run-once pass per timer fire: update running
 # containers to their tags' current state and clean up replaced images.
+
+# Runtime knobs (SERVER_WATCHTOWER_IMAGE, ...) re-read here so
+# ~/.server-extras edits apply without re-provisioning.
+if [ -f "$HOME/.server-extras" ]; then
+    # shellcheck source=/dev/null
+    . "$HOME/.server-extras"
+fi
 
 SETUP_ROOT="__SETUP_REPO_ROOT__"
 if [ ! -f "$SETUP_ROOT/src/scripts/lib/watchtower.sh" ]; then
