@@ -148,6 +148,27 @@ STUB
     assert_success
 }
 
+@test "watchtower migrates a stale pre-knob launcher" {
+    SETUP_REPO_ROOT="$SANDBOX/setup-root" \
+        run env PATH="$SANDBOX/bin:$TESTS_DIR/stubs:/usr/bin:/bin" \
+        bash "$WATCH_SCRIPT"
+    assert_success
+    # A launcher written before SERVER_WATCHTOWER_IMAGE was a runtime knob
+    # lacks the extras-source marker: it is migrated once.
+    # shellcheck disable=SC2016  # literal marker content, not expansion
+    grep -vF '"$HOME/.server-extras"' "$LAUNCHER" >"$LAUNCHER.stale"
+    mv "$LAUNCHER.stale" "$LAUNCHER"
+
+    SETUP_REPO_ROOT="$SANDBOX/setup-root" \
+        run env PATH="$SANDBOX/bin:$TESTS_DIR/stubs:/usr/bin:/bin" \
+        bash "$WATCH_SCRIPT"
+    assert_success
+    # shellcheck disable=SC2016  # literal marker content, not expansion
+    run grep -F '"$HOME/.server-extras"' "$LAUNCHER"
+    assert_success
+    assert_file_contains "$LAUNCHER" "watchtower_run_once"
+}
+
 @test "watchtower re-run never rewrites existing files" {
     printf 'watchtower\n' >"$CONTAINERS"
     SETUP_REPO_ROOT="$SANDBOX/setup-root" \
@@ -179,7 +200,19 @@ STUB
     run env PATH="$SANDBOX/bin:$TESTS_DIR/stubs:/usr/bin:/bin" \
         bash "$LAUNCHER"
     assert_success
-    assert_stub_call '^docker run --rm --pull always -v /var/run/docker\.sock:/var/run/docker\.sock containrrr/watchtower:latest --cleanup --run-once$'
+    assert_stub_call '^docker run --rm --pull always -v /var/run/docker\.sock:/var/run/docker\.sock ghcr\.io/nicholas-fedor/watchtower:latest --cleanup --run-once$'
+}
+
+@test "launcher honors SERVER_WATCHTOWER_IMAGE from the extras file" {
+    printf 'SERVER_WATCHTOWER_IMAGE="ghcr.io/nicholas-fedor/watchtower:1.25.1"\n' >"$HOME/.server-extras"
+    SETUP_REPO_ROOT="$SANDBOX/setup-root" \
+        run env PATH="$SANDBOX/bin:$TESTS_DIR/stubs:/usr/bin:/bin" \
+        bash "$WATCH_SCRIPT"
+    assert_success
+    run env PATH="$SANDBOX/bin:$TESTS_DIR/stubs:/usr/bin:/bin" \
+        bash "$LAUNCHER"
+    assert_success
+    assert_stub_call '^docker run --rm --pull always -v /var/run/docker\.sock:/var/run/docker\.sock ghcr\.io/nicholas-fedor/watchtower:1\.25\.1 --cleanup --run-once$'
 }
 
 @test "launcher skips cleanly when the docker daemon is unreachable" {

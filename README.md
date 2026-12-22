@@ -381,11 +381,15 @@ Watchtower runs as a systemd **user** timer
 (`~/.config/systemd/user/watchtower.{service,timer}`, default Sunday
 03:15 UTC) firing `~/.local/bin/watchtower-run`, a thin launcher that
 sources the repo's `src/scripts/lib/watchtower.sh` and runs one
-`containrrr/watchtower --run-once` pass per fire — repo fixes to how the
-update runs apply without re-provisioning, and the image is re-pulled
-every run so it keeps following moving tags. The persistent container
-earlier versions installed is retired (`docker rm -f watchtower`) on the
-next provisioning run. Opt individual containers out with the
+`watchtower --run-once` pass per fire — repo fixes to how the update
+runs apply without re-provisioning, and the image is re-pulled every run
+so it keeps following moving tags. The image is the maintained
+`ghcr.io/nicholas-fedor/watchtower` fork (overridable with
+`SERVER_WATCHTOWER_IMAGE` in `~/.server-extras`): upstream
+`containrrr/watchtower` is abandoned and crashes against modern Docker
+daemons that dropped API < 1.40. The persistent container earlier
+versions installed is retired (`docker rm -f watchtower`) on the next
+provisioning run. Opt individual containers out with the
 `com.centurylinklabs.watchtower.enable=false` label.
 
 Server jobs follow one of two launcher patterns (issue #138), so repo
