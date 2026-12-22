@@ -413,6 +413,7 @@ validate_server_extras() {
         fail ufw-tailscale 'ufw allow in on tailscale0'
     fi
     check_path reboot-window-guard /usr/local/sbin/server-reboot-window
+    check_path reboot-window-logic /usr/local/lib/ubuntu-setup-scripts/reboot-window.sh
     check_path reboot-window-service /etc/systemd/system/reboot-window.service
     check_path reboot-window-timer /etc/systemd/system/reboot-window.timer
     if systemctl is-enabled reboot-window.timer >/dev/null 2>&1; then
@@ -420,6 +421,8 @@ validate_server_extras() {
     else
         fail reboot-window-timer-enabled 'systemctl is-enabled reboot-window.timer'
     fi
+    check_path server-maintenance-launcher /usr/local/sbin/server-maintenance
+    check_path server-maintenance-logic /usr/local/lib/ubuntu-setup-scripts/server-maintenance.sh
     check_path server-maintenance-service /etc/systemd/system/server-maintenance.service
     check_path server-maintenance-timer /etc/systemd/system/server-maintenance.timer
     if systemctl is-enabled server-maintenance.timer >/dev/null 2>&1; then
@@ -435,9 +438,23 @@ validate_server_extras() {
         fail server-update-timer-enabled 'systemctl is-enabled server-update.timer'
     fi
     if sudo docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx watchtower; then
-        pass watchtower-container 'docker container watchtower'
+        fail watchtower-container-retired 'stale persistent container: watchtower (docker rm -f watchtower)'
     else
-        fail watchtower-container 'docker container: watchtower'
+        pass watchtower-container-retired 'persistent watchtower container retired'
+    fi
+    # Watchtower runs as a systemd user timer over a thin launcher
+    # (issue #138); the enabled check needs a user systemd session and
+    # skips cleanly headless.
+    check_path watchtower-launcher "$HOME/.local/bin/watchtower-run"
+    check_path watchtower-service "$HOME/.config/systemd/user/watchtower.service"
+    check_path watchtower-timer "$HOME/.config/systemd/user/watchtower.timer"
+    if ! command -v systemctl >/dev/null 2>&1 ||
+        ! systemctl --user is-system-running >/dev/null 2>&1; then
+        pass watchtower-timer-enabled 'skipped: no user systemd session'
+    elif systemctl --user is-enabled watchtower.timer >/dev/null 2>&1; then
+        pass watchtower-timer-enabled 'watchtower.timer enabled'
+    else
+        fail watchtower-timer-enabled 'systemctl --user enable --now watchtower.timer'
     fi
     check_path backup-mount-helper "$HOME/.local/bin/ensure-t7-shield-mounted.sh"
     if crontab -l 2>/dev/null | grep -qF 'run-all.sh --upload-proton'; then
