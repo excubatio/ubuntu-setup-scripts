@@ -6,6 +6,11 @@
 # checks); SC2016 would flag every one of them.
 # shellcheck disable=SC2016
 
+# GNOME session detection for the keyring helper check, mirroring
+# config/dev/gitconfig.sh.
+# shellcheck source=../../src/scripts/lib/gnome-session.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../src/scripts/lib/gnome-session.sh"
+
 validate_config_dotfiles() {
     section 'Dotfiles'
     check_clone_path dotfiles-nvim "$HOME/.config/nvim"
@@ -171,12 +176,19 @@ validate_config_git() {
     else
         fail git-local-config "missing file: $local_config"
     fi
+    # Generic keyring helper — desktop machines only (config/dev/
+    # gitconfig.sh gates the write on an active GNOME session; headless
+    # machines have no persistent keyring collection to store into).
     credential_helper="/usr/share/doc/git/contrib/credential/libsecret/git-credential-libsecret"
     check_path git-credential-libsecret "$credential_helper"
-    if git config -f "$local_config" --get credential.helper 2>/dev/null | grep -Fq "$credential_helper"; then
-        pass git-credential-helper 'ready for next commit (name and PAT at push)'
+    if gnome_session_active; then
+        if git config -f "$local_config" --get credential.helper 2>/dev/null | grep -Fq "$credential_helper"; then
+            pass git-credential-helper 'ready for next commit (name and PAT at push)'
+        else
+            fail git-credential-helper "git config -f $local_config credential.helper $credential_helper"
+        fi
     else
-        fail git-credential-helper "git config -f $local_config credential.helper $credential_helper"
+        pass git-credential-helper 'skipped: no GNOME session (gh serves GitHub on headless machines)'
     fi
     if git config -f "$local_config" --get core.hooksPath >/dev/null 2>&1; then
         pass git-hooks-path "$(git config -f "$local_config" --get core.hooksPath)"
@@ -200,14 +212,37 @@ validate_config_git() {
     else
         fail git-commit-signing 'commit.gpgsign true but the signing key cannot sign'
     fi
-    # The gh CLI per-URL override must be gone: the libsecret helper
-    # serves github.com/gist.github.com, so one keyring credential covers
-    # every repo (config/dev/gitconfig.sh).
+    # GitHub/Gist credentials: gh serves github.com and gist.github.com
+    # wherever gh is authenticated — its token store is the durable
+    # provider on headless machines, which have no persistent keyring
+    # (config/dev/gitconfig.sh, issue #141). Both legitimate shapes pass;
+    # only an inconsistent state fails.
+    gh_authenticated=0
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+        gh_authenticated=1
+    fi
+    gh_helper_present=0
     if git config -f "$local_config" --get-all credential.https://github.com.helper 2>/dev/null |
-        grep -qxF '!/usr/bin/gh auth git-credential'; then
-        fail git-gh-helper 'gh auth git-credential override still set for https://github.com'
+        grep -q 'gh auth git-credential'; then
+        gh_helper_present=1
+    fi
+    if [[ "$gh_authenticated" == 1 && "$gh_helper_present" == 1 ]]; then
+        pass git-gh-helper 'gh authenticated and serving github.com/gist.github.com'
+    elif [[ "$gh_authenticated" == 0 && "$gh_helper_present" == 0 ]]; then
+        pass git-gh-helper 'gh not authenticated; github.com stays with the keyring helper'
     else
-        pass git-gh-helper 'libsecret serves https://github.com (no gh override)'
+        fail git-gh-helper 'gh authentication and the github.com helper override disagree'
+    fi
+
+    # The shared tracked gitconfig must stay machine-neutral: no signing
+    # key, no commit.gpgsign, no credential configuration. Machine-specific
+    # values that land there (e.g. `gh auth login` writing through the
+    # ~/.gitconfig symlink) change behavior on every machine that pulls
+    # the clone (issue #141).
+    if [[ -n "$(git config -f "$(clone_root)/config/git/gitconfig" --get-regexp '^(credential\.|user\.signingkey|commit\.gpgsign)' 2>/dev/null)" ]]; then
+        fail gitconfig-purity 'the shared tracked gitconfig carries machine-specific values'
+    else
+        pass gitconfig-purity 'shared tracked gitconfig is machine-neutral'
     fi
 }
 
