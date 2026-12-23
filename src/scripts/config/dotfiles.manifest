@@ -9,9 +9,12 @@ link home/.zshenv ~/.zshenv
 link home/.vimrc ~/.vimrc
 link home/.npmrc ~/.npmrc
 link home/.cargo/config.toml ~/.cargo/config.toml
-# Shared git config links into the clone; machine-local values (signing key,
-# credential helpers, hooks path) live in ~/.gitconfig.local, which the
-# tracked config includes last.
+# Shared git config links into the clone and must stay machine-neutral (no
+# signing key, no commit.gpgsign, no credential config): per-machine values
+# (signing key, credential helpers, hooks path) live in ~/.gitconfig.local,
+# which the tracked config includes last. gh serves github.com and
+# gist.github.com wherever it is authenticated; the GNOME keyring serves
+# every other host on desktops (config/dev/gitconfig.sh, issue #141).
 link config/git/gitconfig ~/.gitconfig
 
 # .bashrc keeps the distro default on machines that already have one; the

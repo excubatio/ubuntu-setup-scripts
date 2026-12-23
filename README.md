@@ -427,8 +427,10 @@ per-OS entry files never whole-dir link), and links shell home files (`.zshrc`,
 repository. It also copies VS Code settings, the reference wallpaper, and
 package-supply-chain cooldowns (`~/.bundle/config`; `.npmrc` and `~/.cargo/config.toml`
 link into the clone), and covers Neovim, btop,
-fastfetch, Kitty/Alacritty/Ghostty, Git (signed commits, `gh` credential helper,
-githooks), GNOME gsettings — skipped in CI without a GNOME session; every call is
+fastfetch, Kitty/Alacritty/Ghostty, Git (signed commits, machine-local
+credential config — `gh` serves GitHub wherever it is authenticated and the
+GNOME keyring serves other hosts on desktops, githooks), GNOME gsettings —
+skipped in CI without a GNOME session; every call is
 guarded so missing schemas/keys log a loud skip instead of failing silently —
 with 6 static workspaces switched with `Ctrl+1`–`Ctrl+6`, break reminders, power
 and night-light settings, the reference shell-extension set (user-theme,
